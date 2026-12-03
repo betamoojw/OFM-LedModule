@@ -52,7 +52,8 @@ class RGBWChannel : public LightChannel
     bool getCO3();
 
 #ifdef LEDMODULE_MAX_TOTAL_BRIGHTNESS
-    // loop() drives only R/G/B (the white pin is not written), so the footprint mirrors RGB.
+    // loop() drives R/G/B (the white pin only with LEDMODULE_RGBW_CT_TABLE in the colour temperature mode, not counted
+    // here), so the footprint mirrors RGB.
     float budgetFootprint() override
     {
         if (!_channelActive || _brightness.target() == 0) return 0.0f;
@@ -89,6 +90,20 @@ class RGBWChannel : public LightChannel
 
     void relDimColorTemp(bool up, uint8_t stepCode);
     void stepRelColorTemp(uint32_t timestamp);
+
+    // white output (4th hardware channel) is assigned
+    bool whiteAvailable() { return _pHWChannels[3] < LED_ChannelCount; }
+
+#ifdef LEDMODULE_RGBW_CT_TABLE
+    // Colour temperature over the calibration table of the hardware (LEDMODULE_RGBW_CT_TABLE, see LedModuleConfig.h):
+    // while _ctMode is set, the outputs R, G, B and W come from the table at _ctKelvin, scaled by the brightness.
+    // A colour command (RGB, HSV, hue, saturation, colour scene, colour selection) switches back to the RGB mode.
+    bool _ctMode = false;
+    DimmableValue<uint16_t> _ctKelvin = DimmableValue<uint16_t>(4000);
+    bool _lastOnCtMode = false;
+    uint16_t _lastOnCtKelvin = 4000;
+    void outputColorTemp(uint16_t kelvin, uint16_t brightness);
+#endif
 
     void handleScene(uint8_t sceneNr);
     enum ValueType

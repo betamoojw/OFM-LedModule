@@ -72,6 +72,26 @@ changed, all levels 0 = standby.
 
 The console command `led test mode` switches each output on for 2 s.
 
+## RGBW: white output for colour temperatures
+
+An RGBW light drives R, G and B from the colour (RGB, HSV, hue/saturation). Its white output is used only if the hardware
+defines a calibration table for colour temperatures, typically lamps with one white LED that mix the other colour
+temperatures with RGB:
+
+```cpp
+// {kelvin, {R, G, B, W}}, sorted by kelvin, levels 0..LEDMODULE_RGBW_CT_TABLE_MAX
+#define LEDMODULE_RGBW_CT_TABLE {2700, {0, 0, 0, 1023}}, {4000, {361, 511, 182, 451}}, {6500, {0, 659, 366, 425}}
+#define LEDMODULE_RGBW_CT_TABLE_MAX 1023          // optional, default 1023
+#define LEDMODULE_RGBW_RGB_GAINS 0.856f, 0.701f, 0.749f // optional: white balance of R, G, B in the RGB mode
+```
+
+With the table, an absolute or relative colour temperature switches the light into the colour temperature mode: R, G, B
+and W come from the table (linear between the points, times the brightness; the dimming curve applies to the brightness
+only, so the mix of the channels stays as calibrated, like in the TW channel), the colour temperature fades with the
+dimming time, the range is limited to the table and the colour temperature status is the value set. A colour command
+(RGB, HSV, hue, saturation, colour scene, colour selection) switches back to RGB with W off. "Last value" at switch on
+also restores the colour temperature mode. Without the table nothing changes: RGBW lights drive only RGB.
+
 ## ModuleTypes
 
 The module uses the ModuleTypes 20 (LED) and 21-26 (SC, TW, RGB, RGBW, RGBTW, CO) by default. An application whose

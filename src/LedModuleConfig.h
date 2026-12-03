@@ -67,3 +67,17 @@ extern uint8_t dimPins[LEDMODULE_MAX_LIGHT_CHANNELS];
     #define LEDMODULE_FLASH_SIZE 128 // TODO: find proper values
     #define LEDMODULE_FLASH_OFFSET 128
 #endif
+
+/**
+ * @brief Colour temperatures of RGBW channels with a white output (optional, hardware with one white LED)
+ *
+ *   LEDMODULE_RGBW_CT_TABLE      calibration points {kelvin, R, G, B, W}, ... sorted by kelvin, levels 0..LEDMODULE_RGBW_CT_TABLE_MAX.
+ *                                With it, a colour temperature (absolute or relative) drives R, G, B and W from the table
+ *                                (linear between the points, times the brightness) instead of mixing it from RGB only; a
+ *                                colour command switches back to RGB with W off. Without it RGBW channels drive only RGB.
+ *   LEDMODULE_RGBW_CT_TABLE_MAX  full level of the table (default 1023)
+ *   LEDMODULE_RGBW_RGB_GAINS     optional white balance of the RGB mode, factors for R, G, B (e.g. 0.856f, 0.701f, 0.749f)
+ */
+#if defined(LEDMODULE_RGBW_CT_TABLE) && !defined(LEDMODULE_RGBW_CT_TABLE_MAX)
+    #define LEDMODULE_RGBW_CT_TABLE_MAX 1023
+#endif

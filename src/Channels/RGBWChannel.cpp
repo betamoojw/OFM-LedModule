@@ -1,6 +1,30 @@
 #include "RGBWChannel.h"
 #include <knx.h>
 
+#ifdef LEDMODULE_RGBW_CT_TABLE
+namespace
+{
+    // calibration points of the hardware for colour temperatures: kelvin, then the levels of R, G, B and W
+    // (0..LEDMODULE_RGBW_CT_TABLE_MAX), sorted by kelvin
+    struct CtPoint
+    {
+        uint16_t kelvin;
+        uint16_t level[4];
+    };
+    constexpr CtPoint kCtTable[] = {LEDMODULE_RGBW_CT_TABLE};
+    constexpr size_t kCtCount = sizeof(kCtTable) / sizeof(kCtTable[0]);
+    static_assert(kCtCount >= 2, "LEDMODULE_RGBW_CT_TABLE needs at least two points");
+} // namespace
+#endif
+
+#ifdef LEDMODULE_RGBW_RGB_GAINS
+namespace
+{
+    // white balance of the RGB LEDs (factors for R, G, B in the RGB mode)
+    constexpr float kRgbGain[3] = {LEDMODULE_RGBW_RGB_GAINS};
+} // namespace
+#endif
+
 RGBWChannel::RGBWChannel(uint8_t index, HWDimmer* pDimmer, uint8_t hwChannels[4])
     : LightChannel(index, pDimmer, hwChannels, 4), _hue(0, 0, H_PART - 1), _saturation(0, 0, VAL_RANGE)
 {
@@ -49,6 +73,16 @@ void RGBWChannel::update()
     bool hueSatInTransition = _hue.dimming() || _saturation.dimming() || _relColorTempActive;
     if (_lastHueValue != tmpHue || _lastSatValue != tmpSat)
         _colorTempDirty = true;
+#ifdef LEDMODULE_RGBW_CT_TABLE
+    if (_ctMode)
+    {
+        // colour temperature mode: the lamp shows exactly this colour temperature, nothing to derive
+        hueSatInTransition = hueSatInTransition || _ctKelvin.dimming();
+        tmpColor = _ctKelvin.value();
+        _colorTempDirty = false;
+    }
+    else
+#endif
     if (ParamLED_RGBW_ChStatusTempSend && _colorTempDirty && (!hueSatInTransition || delayCheckMillis(_colorTempCalcTimer, STATUS_SEND_RATE_MS)))
     {
         // derived from the colour at full brightness, as dimmed RGB values would distort the result
@@ -134,14 +168,31 @@ void RGBWChannel::loop()
         if (_relColorTempActive)
             stepRelColorTemp(_lastDimTimestamp);
 
-        Colors::RGB rgb = Colors::hsv2rgb(Colors::HSV(_hue.step(_lastDimTimestamp), _saturation.step(_lastDimTimestamp), ((uint16_t)_brightness.step(_lastDimTimestamp))));
-
-        if (_pHWChannels[0] < LED_ChannelCount)
-            _pDimmer->setLevel(_pDimmer->scale(rgb.Red(), (HWDimmer::DimLUTType)ParamLED_RGBW_ChDimCurve), _pHWChannels[0]);
-        if (_pHWChannels[1] < LED_ChannelCount)
-            _pDimmer->setLevel(_pDimmer->scale(rgb.Green(), (HWDimmer::DimLUTType)ParamLED_RGBW_ChDimCurve), _pHWChannels[1]);
-        if (_pHWChannels[2] < LED_ChannelCount)
-            _pDimmer->setLevel(_pDimmer->scale(rgb.Blue(), (HWDimmer::DimLUTType)ParamLED_RGBW_ChDimCurve), _pHWChannels[2]);
+        const uint16_t hue = _hue.step(_lastDimTimestamp);
+        const uint16_t sat = _saturation.step(_lastDimTimestamp);
+        const uint16_t bright = _brightness.step(_lastDimTimestamp);
+#ifdef LEDMODULE_RGBW_CT_TABLE
+        if (_ctMode)
+            outputColorTemp(_ctKelvin.step(_lastDimTimestamp), bright);
+        else
+#endif
+        {
+            Colors::RGB rgb = Colors::hsv2rgb(Colors::HSV(hue, sat, bright));
+            uint16_t level[3] = {rgb.Red(), rgb.Green(), rgb.Blue()};
+            for (uint8_t i = 0; i < 3; i++)
+            {
+#ifdef LEDMODULE_RGBW_RGB_GAINS
+                level[i] = (uint16_t)((float)level[i] * kRgbGain[i] + 0.5f);
+#endif
+                if (_pHWChannels[i] < LED_ChannelCount)
+                    _pDimmer->setLevel(_pDimmer->scale(level[i], (HWDimmer::DimLUTType)ParamLED_RGBW_ChDimCurve), _pHWChannels[i]);
+            }
+#ifdef LEDMODULE_RGBW_CT_TABLE
+            // white is used only for colour temperatures
+            if (whiteAvailable())
+                _pDimmer->setLevel(0, _pHWChannels[3]);
+#endif
+        }
         // RGB for WS 2812 HWDimmer
         // if (_pHWChannels[0] < LED_ChannelCount && _pHWChannels[1] < LED_ChannelCount && _pHWChannels[2] < LED_ChannelCount)
         // {
@@ -294,6 +345,10 @@ void RGBWChannel::handleScene(uint8_t sceneNr)
                     if (_scenes[i].valueType == ValueType::BRIGHTNESS)
                         _brightness.setTargetValue(checkMinMaxBrightness(_scenes[i].Brightness() * VALUE_KNX_MULTIPLY), dimmingTime(1));
 
+#ifdef LEDMODULE_RGBW_CT_TABLE
+                    if (_scenes[i].valueType != ValueType::BRIGHTNESS)
+                        _ctMode = false;
+#endif
                     if (_scenes[i].valueType == ValueType::COLOR)
                     {
                         Colors::HSV tmpHSV = _scenes[i].HSV();
@@ -374,6 +429,14 @@ void RGBWChannel::setStartupColor()
     {
         setHue(getLastOnValueHue());
         setSaturation(getLastOnValueSat());
+#ifdef LEDMODULE_RGBW_CT_TABLE
+        // also the colour temperature mode of the last on value
+        if (_lastOnCtMode && whiteAvailable())
+        {
+            _ctMode = true;
+            _ctKelvin.setTargetValue(_lastOnCtKelvin, 0);
+        }
+#endif
     }
     else
         RGBpicker(getDefaultColor());
@@ -386,6 +449,17 @@ uint8_t RGBWChannel::getDefaultColor()
 
 uint16_t RGBWChannel::checkMinMaxColorTemp(uint16_t colorTemp)
 {
+#ifdef LEDMODULE_RGBW_CT_TABLE
+    // with the calibration table of the hardware: only its range
+    if (whiteAvailable())
+    {
+        if (colorTemp > kCtTable[kCtCount - 1].kelvin)
+            return kCtTable[kCtCount - 1].kelvin;
+        if (colorTemp < kCtTable[0].kelvin)
+            return kCtTable[0].kelvin;
+        return colorTemp;
+    }
+#endif
     // Werte evtl auf Globalen Parameter setzen
     if (colorTemp > 8000)
         colorTemp = 8000;
@@ -425,6 +499,10 @@ void RGBWChannel::setSwitch(bool switchOn)
             setLastOnValue(_brightness.value());
             setLastOnValueHue(_hue.value());
             setLastOnValueSat(_saturation.value());
+#ifdef LEDMODULE_RGBW_CT_TABLE
+            _lastOnCtMode = _ctMode;
+            _lastOnCtKelvin = _ctKelvin.target();
+#endif
 
             _brightness.setTargetValue(dimmingValTarget(switchOn), dimmingTime(switchOn));
         }
@@ -450,6 +528,10 @@ void RGBWChannel::setSwitchNoDim(bool switchOn)
         setLastOnValue(_brightness.value());
         setLastOnValueHue(_hue.value());
         setLastOnValueSat(_saturation.value());
+#ifdef LEDMODULE_RGBW_CT_TABLE
+        _lastOnCtMode = _ctMode;
+        _lastOnCtKelvin = _ctKelvin.target();
+#endif
         _brightness.setTargetValue(dimmingValTarget(switchOn), 1);
     }
     markBudgetRequest(1);
@@ -459,6 +541,9 @@ void RGBWChannel::setHue(uint16_t hue)
 {
     _sceneNumberActive = 0;
     logDebugP("setHue: %3X", hue);
+#ifdef LEDMODULE_RGBW_CT_TABLE
+    _ctMode = false;
+#endif
     // hue max 16384
     _hue.setTargetValue(hue, dimmingTimeON());
     markBudgetRequest(dimmingTimeON());
@@ -468,6 +553,9 @@ void RGBWChannel::setSaturation(uint16_t saturation)
 {
     _sceneNumberActive = 0;
     logDebugP("setSaturation: %3X", saturation);
+#ifdef LEDMODULE_RGBW_CT_TABLE
+    _ctMode = false;
+#endif
     // saturation max 1024
     _saturation.setTargetValue(saturation, dimmingTimeON());
     markBudgetRequest(dimmingTimeON());
@@ -537,9 +625,23 @@ void RGBWChannel::setColorTemperature(uint16_t colorTemp)
 
     // only change the colour (like TW channels): brightness stays as it is, so the light is not switched
     // on while off and a running brightness fade is not interrupted
+#ifdef LEDMODULE_RGBW_CT_TABLE
+    const bool wasCtMode = _ctMode; // setHue() leaves the mode
+#endif
     Colors::HSV hsv = Colors::rgb2hsv(Colors::RGB(Colors::temp2rgb(colorTemp)));
     setHue(hsv._hue);
     setSaturation(hsv._sat);
+
+#ifdef LEDMODULE_RGBW_CT_TABLE
+    // hardware with a calibration table and a white output: show the colour temperature with RGB + W from the table.
+    // Hue/saturation above follow it (RGB/HSV status, later colour commands start from there). From the RGB mode it
+    // switches directly, between colour temperatures it fades.
+    if (whiteAvailable())
+    {
+        _ctKelvin.setTargetValue(colorTemp, wasCtMode ? dimmingTimeON() : 0);
+        _ctMode = true;
+    }
+#endif
 
     // Colour-temperature status is emitted from update() once the hue/saturation fade settles
     // (the derived value that the lamp actually shows), so it is no longer sent directly here.
@@ -571,7 +673,12 @@ void RGBWChannel::relDimColorTemp(bool up, uint8_t stepCode)
     // continue from the colour temperature being dimmed, otherwise start from the one closest to the current colour
     if (!_relColorTempActive)
     {
-        _relColorTemp = DimmableValue<uint16_t>(Colors::rgb2temp(Colors::hsv2rgb(Colors::HSV(_hue.value(), _saturation.value(), VALUE_KNX_COUNT - 1)).toUint32()));
+#ifdef LEDMODULE_RGBW_CT_TABLE
+        if (_ctMode)
+            _relColorTemp = DimmableValue<uint16_t>(_ctKelvin.value());
+        else
+#endif
+            _relColorTemp = DimmableValue<uint16_t>(checkMinMaxColorTemp(Colors::rgb2temp(Colors::hsv2rgb(Colors::HSV(_hue.value(), _saturation.value(), VALUE_KNX_COUNT - 1)).toUint32())));
         _relColorTempHue = _hue.target();
         _relColorTempSat = _saturation.target();
         _relColorTempActive = true;
@@ -592,7 +699,15 @@ void RGBWChannel::stepRelColorTemp(uint32_t timestamp)
         return;
     }
 
-    Colors::HSV hsv = Colors::rgb2hsv(Colors::RGB(Colors::temp2rgb(_relColorTemp.step(timestamp))));
+    const uint16_t colorTemp = _relColorTemp.step(timestamp);
+    Colors::HSV hsv = Colors::rgb2hsv(Colors::RGB(Colors::temp2rgb(colorTemp)));
+#ifdef LEDMODULE_RGBW_CT_TABLE
+    if (whiteAvailable())
+    {
+        _ctKelvin.setTargetValue(colorTemp, 0);
+        _ctMode = true;
+    }
+#endif
     _relColorTempHue = hsv._hue;
     _relColorTempSat = hsv._sat;
     _hue.setTargetValue(hsv._hue, 0);
@@ -632,6 +747,9 @@ void RGBWChannel::setRGB(uint32_t RGBvalue)
 void RGBWChannel::RGBpicker(uint8_t selection)
 {
     logDebugP("color selection:%3X%", selection);
+#ifdef LEDMODULE_RGBW_CT_TABLE
+    _ctMode = false;
+#endif
     logDebugP("Color DAY: %3X", ParamLED_RGBW_ChColorDay);
     logDebugP("Color NIGHT: %3X", ParamLED_RGBW_ChColorNight);
     switch (selection)
@@ -776,6 +894,37 @@ void RGBWChannel::setHSV(uint32_t HSVvalue)
     //_saturation.setTargetValue(hsv._sat, ParamLED_RGB_ChLightDimmDayOnTime);
     //_brightness.setTargetValue(hsv.Val(), ParamLED_RGB_ChLightDimmDayOnTime);
 }
+
+#ifdef LEDMODULE_RGBW_CT_TABLE
+void RGBWChannel::outputColorTemp(uint16_t kelvin, uint16_t brightness)
+{
+    // segment of the table, linear between its points
+    size_t i = 1;
+    while (i < kCtCount - 1 && kelvin > kCtTable[i].kelvin)
+        i++;
+    const CtPoint& a = kCtTable[i - 1];
+    const CtPoint& b = kCtTable[i];
+    int32_t span = (int32_t)b.kelvin - (int32_t)a.kelvin;
+    int32_t pos = (int32_t)kelvin - (int32_t)a.kelvin;
+    if (pos < 0)
+        pos = 0;
+    if (pos > span)
+        pos = span;
+
+    // the dimming curve applies to the brightness only, like in the TW channel: the table levels are then mixed
+    // linearly, so the ratio of the channels (the calibrated colour) stays the same at every brightness
+    const uint32_t bright = _pDimmer->scale(brightness, (HWDimmer::DimLUTType)ParamLED_RGBW_ChDimCurve);
+
+    for (uint8_t c = 0; c < 4; c++)
+    {
+        int32_t level = span > 0 ? a.level[c] + ((int32_t)b.level[c] - (int32_t)a.level[c]) * pos / span : a.level[c];
+        // table level (0..LEDMODULE_RGBW_CT_TABLE_MAX) times the curved brightness (0..dimmer range)
+        uint16_t value = (uint16_t)((uint32_t)level * bright / LEDMODULE_RGBW_CT_TABLE_MAX);
+        if (_pHWChannels[c] < LED_ChannelCount)
+            _pDimmer->setLevel(value, _pHWChannels[c]);
+    }
+}
+#endif
 
 bool RGBWChannel::getCO1()
 {

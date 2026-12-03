@@ -84,8 +84,10 @@
                   <Enumeration Text="EK - Einzelkanal" Value="1" Id="%ENID%" />
                   <Enumeration Text="TW - Tunable White" Value="2" Id="%ENID%" />
                   <Enumeration Text="RGB - Rot/Grün/Blau" Value="3" Id="%ENID%" />
-                  <!-- 
+                  <!-- RGBW: white output for colour temperatures with a calibration table of the hardware
+                       (LEDMODULE_RGBW_CT_TABLE, LedModuleConfig.h); without it the white output stays off -->
                   <Enumeration Text="RGBW - Rot/Grün/Blau/Weiß" Value="4" Id="%ENID%" />
+                  <!-- RGBTW: white outputs are not driven yet
                   <Enumeration Text="RGBTW - Rot/Grün/Blau/Tunable White" Value="5" Id="%ENID%" />
                 -->
                 </TypeRestriction>
