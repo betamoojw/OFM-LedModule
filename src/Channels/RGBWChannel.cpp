@@ -5,9 +5,9 @@ RGBWChannel::RGBWChannel(uint8_t index, HWDimmer* pDimmer, uint8_t hwChannels[4]
     : LightChannel(index, pDimmer, hwChannels, 4), _hue(0, 0, H_PART - 1), _saturation(0, 0, VAL_RANGE)
 {
     logInfoP("Trying to read Config from KNX...");
-    logHexInfoP((uint8_t*)knx.paramData(LED_RGB_ParamCalcIndex(LED_RGBW_ChSceneA_Type)), 8);
+    logHexInfoP((uint8_t*)knx.paramData(LED_RGBW_ParamCalcIndex(LED_RGBW_ChSceneA_Type)), 8);
     _scenes = new SceneConfig[N_SCENES];
-    memcpy(_scenes, knx.paramData(LED_RGB_ParamCalcIndex(LED_RGB_ChSceneA_Type)), N_SCENES * sizeof(SceneConfig));
+    memcpy(_scenes, knx.paramData(LED_RGBW_ParamCalcIndex(LED_RGBW_ChSceneA_Type)), N_SCENES * sizeof(SceneConfig));
 
     _channelActive = hwChannels[0] != LED_INVALID_HW_CHANNEL && hwChannels[1] != LED_INVALID_HW_CHANNEL && hwChannels[2] != LED_INVALID_HW_CHANNEL;
 

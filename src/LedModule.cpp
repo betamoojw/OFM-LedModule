@@ -101,7 +101,7 @@ void LedModule::setupChannels()
                 if (ParamLED_CH_RGBW_Function == 1)
                     _RGBW_HWChannels[ParamLED_CH_RGBW_Light - 1][0] = _channelIndex;
                 else if (ParamLED_CH_RGBW_Function == 2)
-                    _RGBW_HWChannels[ParamLED_CH_RGB_Light - 1][1] = _channelIndex;
+                    _RGBW_HWChannels[ParamLED_CH_RGBW_Light - 1][1] = _channelIndex;
                 else if (ParamLED_CH_RGBW_Function == 3)
                     _RGBW_HWChannels[ParamLED_CH_RGBW_Light - 1][2] = _channelIndex;
                 else if (ParamLED_CH_RGBW_Function == 4)
