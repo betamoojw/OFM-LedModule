@@ -1,3 +1,6 @@
+// only built with LEDMODULE_DIMMMER_RP2040 (the drivers of the other hardware do not compile on every platform)
+#include "OpenKNX.h" // hardware.h: selects the driver
+#ifdef LEDMODULE_DIMMMER_RP2040
 #include "HWDimmerRP2040.h"
 #include "OpenKNX.h"
 #include "hardware/clocks.h"
@@ -154,4 +157,5 @@ void HWDimmerRP2040::runTestMode()
  * @brief Linear lookup tables to map 255% level to RP2040 PWM range
  *  0: Linear, 1: logarithmic x^1.5
  */
-HWDimmer::LUT<VALUE_KNX_COUNT> HWDimmer::dimLUT[] = {HWDimmer::LUT<VALUE_KNX_COUNT>(DIM_RANGE, 1.0), HWDimmer::LUT<VALUE_KNX_COUNT>(DIM_RANGE, 1.5), HWDimmer::LUT<VALUE_KNX_COUNT>(DIM_RANGE, 2)};
+const HWDimmer::LUT<VALUE_KNX_COUNT> HWDimmer::dimLUT[] = {HWDimmer::LUT<VALUE_KNX_COUNT>(DIM_RANGE, 1.0), HWDimmer::LUT<VALUE_KNX_COUNT>(DIM_RANGE, 1.5), HWDimmer::LUT<VALUE_KNX_COUNT>(DIM_RANGE, 2)};
+#endif // LEDMODULE_DIMMMER_RP2040

@@ -72,7 +72,7 @@ class HWDimmer
             values[N - 1] = range;
         }
 
-        uint16_t Val(uint16_t id)
+        uint16_t Val(uint16_t id) const
         {
             uint16_t val = 0;
             if (id < len)
@@ -82,7 +82,7 @@ class HWDimmer
             return val;
         }
 
-        uint16_t Max()
+        uint16_t Max() const
         {
             return values[len - 1];
         }
@@ -92,7 +92,8 @@ class HWDimmer
         uint16_t len;
     };
 
-    static LUT<VALUE_KNX_COUNT> dimLUT[3];
+    // const: constant initialised, so the tables (3 x VALUE_KNX_COUNT values) stay in flash instead of RAM
+    static const LUT<VALUE_KNX_COUNT> dimLUT[3];
 
   private:
     enum class PowerSupplyRequest : uint8_t

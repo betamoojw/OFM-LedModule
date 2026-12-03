@@ -1,4 +1,7 @@
 #pragma once
+// only built with LEDMODULE_DIMMMER_WS (the drivers of the other hardware do not compile on every platform)
+#include "OpenKNX.h" // hardware.h: selects the driver
+#ifdef LEDMODULE_DIMMMER_WS
 //// test file for led stripes with ws2811 chip
 #include "HWDimmer.h"
 #include "OpenKNX.h"
@@ -37,3 +40,4 @@ class HWDimmerWS : public HWDimmer
     uint8_t _pin;
     uint16_t _numLeds;
 };
+#endif // LEDMODULE_DIMMMER_WS

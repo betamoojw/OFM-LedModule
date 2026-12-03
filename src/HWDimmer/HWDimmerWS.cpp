@@ -1,3 +1,6 @@
+// only built with LEDMODULE_DIMMMER_WS (the drivers of the other hardware do not compile on every platform)
+#include "OpenKNX.h" // hardware.h: selects the driver
+#ifdef LEDMODULE_DIMMMER_WS
 #include "HWDimmerWS.h"
 
 //// test file for led stripes with ws2811 chip
@@ -84,4 +87,5 @@ void HWDimmerWS::runTestMode()
  * @brief Linear lookup tables to map 255% level to PCA driver levels
  *  0: Linear, 1: logarithmic x^1.5
  */
-HWDimmer::LUT<VALUE_KNX_COUNT> HWDimmer::dimLUT[] = {HWDimmer::LUT<VALUE_KNX_COUNT>(DIM_RANGE, 1.0), HWDimmer::LUT<VALUE_KNX_COUNT>(DIM_RANGE, 1.5), HWDimmer::LUT<VALUE_KNX_COUNT>(DIM_RANGE, 2)};
+const HWDimmer::LUT<VALUE_KNX_COUNT> HWDimmer::dimLUT[] = {HWDimmer::LUT<VALUE_KNX_COUNT>(DIM_RANGE, 1.0), HWDimmer::LUT<VALUE_KNX_COUNT>(DIM_RANGE, 1.5), HWDimmer::LUT<VALUE_KNX_COUNT>(DIM_RANGE, 2)};
+#endif // LEDMODULE_DIMMMER_WS

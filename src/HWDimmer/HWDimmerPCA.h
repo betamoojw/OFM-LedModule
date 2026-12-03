@@ -1,4 +1,7 @@
 #pragma once
+// only built with LEDMODULE_DIMMER_PCA9685 (the drivers of the other hardware do not compile on every platform)
+#include "OpenKNX.h" // hardware.h: selects the driver
+#ifdef LEDMODULE_DIMMER_PCA9685
 
 #include "HWDimmer.h"
 #include "LedModuleConfig.h"
@@ -35,3 +38,4 @@ class HWDimmerPCA : public HWDimmer
     Adafruit_PWMServoDriver _pwm;
     uint8_t _addr;
 };
+#endif // LEDMODULE_DIMMER_PCA9685

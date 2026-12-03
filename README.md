@@ -43,6 +43,9 @@ uint8_t dimPins[LEDMODULE_MAX_LIGHT_CHANNELS] = {LEDMODULE_PWM_PINS};
 
 These GPIOs are then automatically initialized and used for dimming.
 
+Only the driver selected in `hardware.h` is built (each driver file is guarded by its define), so the drivers of other
+platforms do not have to compile (RP2040 PWM, `Wire1` of the PCA9685 on a single I2C chip such as the ESP32-C3).
+
 ## ModuleTypes
 
 The module uses the ModuleTypes 20 (LED) and 21-26 (SC, TW, RGB, RGBW, RGBTW, CO) by default. An application whose

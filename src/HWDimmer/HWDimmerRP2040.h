@@ -1,4 +1,7 @@
 #pragma once
+// only built with LEDMODULE_DIMMMER_RP2040 (the drivers of the other hardware do not compile on every platform)
+#include "OpenKNX.h" // hardware.h: selects the driver
+#ifdef LEDMODULE_DIMMMER_RP2040
 
 #include "HWDimmer.h"
 #include "OpenKNX.h"
@@ -25,3 +28,4 @@ class HWDimmerRP2040 : public HWDimmer
   private:
     uint8_t *pins;
 };
+#endif // LEDMODULE_DIMMMER_RP2040
