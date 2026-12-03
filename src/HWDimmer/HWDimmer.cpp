@@ -51,6 +51,8 @@ HWDimmer::~HWDimmer()
  */
 void HWDimmer::loop()
 {
+    loopHardware();
+
     checkPowerSupply();
 
     processCurrentSense();

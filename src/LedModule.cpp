@@ -34,6 +34,9 @@ void LedModule::setup(bool configured)
     _pDimmer = new HWDimmerWS(HWDimmerWS::WSType::WS2811, LEDMODULE_WS_PIN,
                               LEDMOPDULE_WS_NUM_LEDS);
     logInfoP("LEDMODULE_DIMMER_WS");
+        #elif defined(LEDMODULE_DIMMER_KP18068)
+    _pDimmer = new HWDimmerKP18068(LEDMODULE_MAX_LIGHT_CHANNELS);
+    logInfoP("LEDMODULE_DIMMER_KP18068");
         #else // create dummy driver to have dimmer initialized
     dimmer = new HWDimmer(1);
     logErrorP("Unknown PWM driver %s ('RP2040' and 'PCA9685PW' are supported)",
@@ -522,6 +525,9 @@ bool LedModule::processCommand(const std::string cmd, bool diagnoseKo)
 #ifdef LEDMODULE_DIMMER_PCA9685
         logInfoP("1Wire SDA:              %s", LEDMODULE_WIRE_SDA);
         logInfoP("1Wire SCL:              %s", LEDMODULE_WIRE_SCL);
+#endif
+#ifdef LEDMODULE_DIMMER_KP18068
+        logInfoP("KP18068 SDA/SCL:         %u/%u", LEDMODULE_KP18068_SDA_PIN, LEDMODULE_KP18068_SCL_PIN);
 #endif
 #ifdef LEDMODULE_DIMMMER_RP2040
         std::string tmp = "RP2040 Dimming Pins: ";

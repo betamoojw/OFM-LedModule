@@ -6,6 +6,7 @@ At the moment we support following PWM hardware:
 
 - PCA9685
 - RP2040 PWM
+- KP18068 / KP18058 (5-channel constant current LED driver, e.g. Shelly Multicolor Bulb Gen3)
 
 You need to add some definitions in `hardware.h` for your hardware setup.
 
@@ -45,6 +46,31 @@ These GPIOs are then automatically initialized and used for dimming.
 
 Only the driver selected in `hardware.h` is built (each driver file is guarded by its define), so the drivers of other
 platforms do not have to compile (RP2040 PWM, `Wire1` of the PCA9685 on a single I2C chip such as the ESP32-C3).
+
+### KP18068 / KP18058
+
+5 constant current outputs with 10 bit each on a 2-wire bus that looks like I2C, but carries a parity bit in every byte
+and has no real address, so it is bit-banged on two GPIOs (protocol as in the Espressif `lightbulb_driver` and
+`oxynatOr/esphome-kp18058`). One frame sets mode, currents and all outputs; it is sent from the loop after a level
+changed, all levels 0 = standby.
+
+`include\hardware.h`:
+
+```cpp
+// e.g. Shelly Multicolor Bulb Gen3: hardware channels R, G, B, W
+#define LEDMODULE_DIMMER_KP18068                            // Use KP18068 dimmer implementation
+#define LEDMODULE_MAX_LIGHT_CHANNELS    4                   // Defines how many channels the hardware has
+#define LEDMODULE_KP18068_SDA_PIN       4                   // GPIO of DAT
+#define LEDMODULE_KP18068_SCL_PIN       5                   // GPIO of CLK
+#define LEDMODULE_KP18068_OUTPUTS       0x02, 0x04, 0x01, 0x18 // driver outputs per hardware channel (bit 0 = OUT1), here W = OUT4 + OUT5
+#define LEDMODULE_KP18068_RGB_CURRENT   5                   // optional: OUT1-3 current code ((code + 1) * 1.5 mA), default 5
+#define LEDMODULE_KP18068_CW_CURRENT    11                  // optional: OUT4-5 current code (code * 2.5 mA), default 11
+#define LEDMODULE_KP18068_RGB_CHOP      0                   // optional: OUT1-3 0 analog dimming (default), 1 chopping
+#define LEDMODULE_KP18068_CHOP_FREQUENCY 0                  // optional: 0 4 kHz (default), 1 2 kHz, 2 1 kHz, 3 500 Hz
+// #define LEDMODULE_KP18068_IGNORE_ACK                     // optional: do not check the ACK of the chip
+```
+
+The console command `led test mode` switches each output on for 2 s.
 
 ## ModuleTypes
 

@@ -2,8 +2,8 @@
 
 #include "OpenKNX.h"
 
-#if !defined(LEDMODULE_DIMMER_PCA9685) & !defined(LEDMODULE_DIMMMER_RP2040)
-    #warning Define LEDMODULE_DIMMER_PCA9685 or LEDMODULE_DIMMMER_RP2040 in LedModuleHWConfig.h
+#if !defined(LEDMODULE_DIMMER_PCA9685) & !defined(LEDMODULE_DIMMMER_RP2040) & !defined(LEDMODULE_DIMMMER_WS) & !defined(LEDMODULE_DIMMER_KP18068)
+    #warning Define LEDMODULE_DIMMER_PCA9685, LEDMODULE_DIMMMER_RP2040, LEDMODULE_DIMMMER_WS or LEDMODULE_DIMMER_KP18068 in LedModuleHWConfig.h
     #define LEDMODULE_PWMDRIVER "Not Configured!"
 #endif
 
@@ -19,7 +19,7 @@
     #endif
 #endif
 
-#if !defined(LEDMODULE_PWM_PINS) & defined(LEDMODULE_DIMMER_PCA9685)
+#if !defined(LEDMODULE_PWM_PINS) & (defined(LEDMODULE_DIMMER_PCA9685) | defined(LEDMODULE_DIMMER_KP18068))
     #define LEDMODULE_PWM_PINS 0 // dummy value to define pins arry for compiler
 #endif
 
@@ -48,4 +48,22 @@
     #define LEDMODULE_FLASH_OFFSET 128
 
 extern uint8_t dimPins[LEDMODULE_MAX_LIGHT_CHANNELS];
+#endif
+
+/**
+ * @brief HW dimming is based on the 5-channel constant current LED driver KP18068 / KP18058 (bit-banged 2-wire bus)
+ *
+ *   LEDMODULE_KP18068_SDA_PIN / _SCL_PIN   GPIOs of the bus
+ *   LEDMODULE_KP18068_OUTPUTS              one bit mask of driver outputs per hardware channel (bit 0 = OUT1), e.g.
+ *                                          0x02, 0x04, 0x01, 0x18 (R = OUT2, G = OUT3, B = OUT1, W = OUT4 + OUT5)
+ *   LEDMODULE_KP18068_RGB_CURRENT          optional, OUT1-3 current code ((code + 1) * 1.5 mA), default 5
+ *   LEDMODULE_KP18068_CW_CURRENT           optional, OUT4-5 current code (code * 2.5 mA), default 11
+ *   LEDMODULE_KP18068_RGB_CHOP             optional, OUT1-3: 0 analog dimming (default), 1 chopping
+ *   LEDMODULE_KP18068_CHOP_FREQUENCY       optional, 0 4 kHz (default), 1 2 kHz, 2 1 kHz, 3 500 Hz
+ *   LEDMODULE_KP18068_IGNORE_ACK           optional, do not check the ACK of the chip
+ */
+#ifdef LEDMODULE_DIMMER_KP18068
+    #define LEDMODULE_PWMDRIVER "KP18068"
+    #define LEDMODULE_FLASH_SIZE 128 // TODO: find proper values
+    #define LEDMODULE_FLASH_OFFSET 128
 #endif

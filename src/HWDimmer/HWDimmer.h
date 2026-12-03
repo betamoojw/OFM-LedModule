@@ -46,6 +46,8 @@ class HWDimmer
     virtual void runTestMode() = 0;
     virtual bool checkConnection() = 0;
     virtual void reconnect() {}
+    // called from loop(), e.g. to send buffered levels to the driver chip
+    virtual void loopHardware() {}
 
     bool powerSupplyAvailableOrRequest();
 

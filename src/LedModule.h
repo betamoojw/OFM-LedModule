@@ -20,6 +20,9 @@
 #ifdef LEDMODULE_DIMMMER_WS
     #include "HWDimmer/HWDimmerWS.h"
 #endif
+#ifdef LEDMODULE_DIMMER_KP18068
+    #include "HWDimmer/HWDimmerKP18068.h"
+#endif
 #include "Channels/CentralObject.h"
 #include "Channels/LightChannel.h"
 #include "Channels/RGBChannel.h"
