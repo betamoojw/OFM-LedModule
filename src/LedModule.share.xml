@@ -2,6 +2,15 @@
 <?xml-model href="../../../../Organization/knxprod-support/knx_project_20/knx-editor.xsd" type="application/xml" schematypens="http://www.w3.org/2001/XMLSchema"?>
 <KNX xmlns:op="http://github.com/OpenKNX/OpenKNXproducer" xmlns="http://knx.org/xml/project/20" CreatedBy="KNX MT" ToolVersion="5.1.255.16695">
   <op:config name="%LED_HardwareSelect%" value="0" />
+  <!-- ModuleTypes of the LED module and its channel types. They have to match the ModuleType of the op:define with the same
+       prefix in the application; an application whose ModuleTypes 20-26 are taken sets its own values in its conf.xml. -->
+  <op:config name="%LED_ModuleType%" value="20" />
+  <op:config name="%LED_SC_ModuleType%" value="21" />
+  <op:config name="%LED_TW_ModuleType%" value="22" />
+  <op:config name="%LED_RGB_ModuleType%" value="23" />
+  <op:config name="%LED_RGBW_ModuleType%" value="24" />
+  <op:config name="%LED_RGBTW_ModuleType%" value="25" />
+  <op:config name="%LED_CO_ModuleType%" value="26" />
 
   <ManufacturerData>
     <Manufacturer>
@@ -10,37 +19,37 @@
 
           <op:part href="ChannelActivation.part.xml" name="LED_SC" instances="%LED_SC_NumChannels%">
             <op:param name="%Cn%" value="1" increment="1" digits="2" /> <!-- Channel number -->
-            <op:param name="%TT%" value="21" increment="0" digits="2" /> <!-- Module Type -->
+            <op:param name="%TT%" value="%LED_SC_ModuleType%" increment="0" digits="2" /> <!-- Module Type -->
             <op:param name="%id%" value="001" increment="0" digits="3" /> <!-- Ref ID Base-->
           </op:part>
 
           <op:part href="ChannelActivation.part.xml" name="LED_TW" instances="%LED_TW_NumChannels%">
             <op:param name="%Cn%" value="1" increment="1" digits="2" /> <!-- Channel number -->
-            <op:param name="%TT%" value="22" increment="0" digits="2" /> <!-- Module Type -->
+            <op:param name="%TT%" value="%LED_TW_ModuleType%" increment="0" digits="2" /> <!-- Module Type -->
             <op:param name="%id%" value="001" increment="0" digits="3" /> <!-- Ref ID Base-->
           </op:part>
 
           <op:part href="ChannelActivation.part.xml" name="LED_RGB" instances="%LED_RGB_NumChannels%">
             <op:param name="%Cn%" value="1" increment="1" digits="2" /> <!-- Channel number -->
-            <op:param name="%TT%" value="23" increment="0" digits="2" /> <!-- Module Type -->
+            <op:param name="%TT%" value="%LED_RGB_ModuleType%" increment="0" digits="2" /> <!-- Module Type -->
             <op:param name="%id%" value="001" increment="0" digits="3" /> <!-- Ref ID Base-->
           </op:part>
 
           <op:part href="ChannelActivation.part.xml" name="LED_RGBW" instances="%LED_RGBW_NumChannels%">
             <op:param name="%Cn%" value="1" increment="1" digits="2" /> <!-- Channel number -->
-            <op:param name="%TT%" value="24" increment="0" digits="2" /> <!-- Module Type -->
+            <op:param name="%TT%" value="%LED_RGBW_ModuleType%" increment="0" digits="2" /> <!-- Module Type -->
             <op:param name="%id%" value="001" increment="0" digits="3" /> <!-- Ref ID Base-->
           </op:part>
 
           <op:part href="ChannelActivation.part.xml" name="LED_RGBTW" instances="%LED_RGBTW_NumChannels%">
             <op:param name="%Cn%" value="1" increment="1" digits="2" /> <!-- Channel number -->
-            <op:param name="%TT%" value="25" increment="0" digits="2" /> <!-- Module Type -->
+            <op:param name="%TT%" value="%LED_RGBTW_ModuleType%" increment="0" digits="2" /> <!-- Module Type -->
             <op:param name="%id%" value="001" increment="0" digits="3" /> <!-- Ref ID Base-->
           </op:part>
 
           <op:part href="ChannelActivation.part.xml" name="LED_CO" instances="%LED_CO_NumChannels%">
             <op:param name="%Cn%" value="1" increment="1" digits="2" /> <!-- Channel number -->
-            <op:param name="%TT%" value="26" increment="0" digits="2" /> <!-- Module Type -->
+            <op:param name="%TT%" value="%LED_CO_ModuleType%" increment="0" digits="2" /> <!-- Module Type -->
             <op:param name="%id%" value="002" increment="0" digits="3" /> <!-- Ref ID Base-->
           </op:part>
 

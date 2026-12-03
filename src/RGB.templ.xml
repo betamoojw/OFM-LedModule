@@ -9,13 +9,13 @@
           <op:part href="SceneBuilder.part.xml" name="LED_RGB_SC" instances="8">
             <op:param name="%SZ%" value="1" increment="1" digits="1" /> <!-- Szene number -->
             <op:param name="%SN%" value="0" increment="1" digits="1" asLetter="true" /> <!-- Szene number -->
-            <op:param name="%TT%" value="23" increment="0" digits="2" /> <!-- Module Type -->
+            <op:param name="%TT%" value="%LED_RGB_ModuleType%" increment="0" digits="2" /> <!-- Module Type -->
             <op:param name="%id%" value="130" increment="13" digits="3" /> <!-- Ref ID Base-->
             <op:param name="%MO%" value="0" increment="5" digits="1" /> <!-- Memory Offset -->
           </op:part>
 
           <op:part href="MeasureAndProtection.part.xml" name="MEASUREPROTRGB" instances="1">
-            <op:param name="%TT%"   value="23" increment="0" digits="2" />
+            <op:param name="%TT%"   value="%LED_RGB_ModuleType%" increment="0" digits="2" />
             <op:param name="%PPP%"  value="51" increment="26" digits="3" />
             <op:param name="%KKK%"  value="17" increment="6" digits="3" />
             <op:param name="%KO%"   value="17" increment="6" />
@@ -492,17 +492,17 @@
                     <ParameterRefRef RefId="%AID%_UP-%TT%%CC%050_R-%TT%%CC%05001" IndentLevel="1"/>     
                     <choose ParamRefId="%AID%_UP-%TT%%CC%048_R-%TT%%CC%04801">
                       <when test="1">
-                        <Assign TargetParamRefRef="%AID%_P-2601001_R-260100101" Value="42" />
+                        <Assign TargetParamRefRef="%AID%_P-%LED_CO_ModuleType%01001_R-%LED_CO_ModuleType%0100101" Value="42" />
                       </when>
                     </choose>
                     <choose ParamRefId="%AID%_UP-%TT%%CC%049_R-%TT%%CC%04901">
                       <when test="1">
-                        <Assign TargetParamRefRef="%AID%_P-2602001_R-260200101" Value="42" />
+                        <Assign TargetParamRefRef="%AID%_P-%LED_CO_ModuleType%02001_R-%LED_CO_ModuleType%0200101" Value="42" />
                       </when>
                     </choose>
                     <choose ParamRefId="%AID%_UP-%TT%%CC%050_R-%TT%%CC%05001">
                       <when test="1">
-                        <Assign TargetParamRefRef="%AID%_P-2603001_R-260300101" Value="42" />
+                        <Assign TargetParamRefRef="%AID%_P-%LED_CO_ModuleType%03001_R-%LED_CO_ModuleType%0300101" Value="42" />
                       </when>
                     </choose>                                   
 

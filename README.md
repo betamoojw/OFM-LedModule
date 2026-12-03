@@ -42,3 +42,22 @@ uint8_t dimPins[LEDMODULE_MAX_LIGHT_CHANNELS] = {LEDMODULE_PWM_PINS};
 ```
 
 These GPIOs are then automatically initialized and used for dimming.
+
+## ModuleTypes
+
+The module uses the ModuleTypes 20 (LED) and 21-26 (SC, TW, RGB, RGBW, RGBTW, CO) by default. An application whose
+ModuleTypes are taken sets its own ones in its `conf.xml` (they have to match the `op:define` with the same prefix):
+
+```xml
+<op:config name="%LED_ModuleType%" value="50" />
+<op:config name="%LED_SC_ModuleType%" value="51" />
+<op:config name="%LED_TW_ModuleType%" value="52" />
+<op:config name="%LED_RGB_ModuleType%" value="53" />
+<op:config name="%LED_RGBW_ModuleType%" value="54" />
+<op:config name="%LED_RGBTW_ModuleType%" value="55" />
+<op:config name="%LED_CO_ModuleType%" value="56" />
+```
+
+Every channel type needs at least one channel (the assignment page uses a part of each type), and the light channels
+expect three central objects (`%LED_CO_NumChannels%` 3). The application has to declare the parameter type
+`%AID%_PT-HardwareVariant` (4 bit, the hardware variants of the application).
